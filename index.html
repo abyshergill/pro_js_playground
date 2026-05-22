@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro JS Playground - Multi-File</title>
+    <script src="./js/lucide.min.js"></script>
+    <script src="./js/require.min.js"></script>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+    <nav>
+        <div class="logo"><i data-lucide="code-2"></i> Pro JS Playground</div>
+        <div class="controls">
+            <span style="font-size: 0.8rem; opacity: 0.7; margin-right: 10px;">(Double-click tab to rename)</span>
+            <select id="fontFamilySelector" class="secondary" onchange="changeFontFamily()">
+                <option value="Consolas, monospace" selected>Consolas</option>
+                <option value="'Courier New', Courier, monospace">Courier New</option>
+                <option value="'Fira Code', monospace">Fira Code</option>
+            </select>
+
+            <select id="fontSizeSelector" class="secondary" onchange="changeFontSize()">
+                <option value="12">12px</option>
+                <option value="14" selected>14px</option>
+                <option value="16">16px</option>
+                <option value="18">18px</option>
+            </select>
+
+            <button class="secondary" onclick="toggleTheme()" id="themeBtn">
+                <i data-lucide="sun"></i>
+            </button>
+            <button onclick="runCode()">
+                <i data-lucide="play"></i> Run All
+            </button>
+        </div>
+    </nav>
+
+    <main>
+        <div id="left-pane">
+            <div class="pane-header">
+                <div class="tabs-container" id="tabs-container"></div>
+                <button class="add-tab-btn" onclick="addNewTab()"><i data-lucide="plus" size="18"></i></button>
+            </div>
+            <div id="loading">Loading Editor Engine...</div>
+            <div id="editor-container"></div>
+        </div>
+
+        <div id="resizer"></div>
+
+        <div id="right-pane">
+            <div class="pane-header">
+                <div class="right-header-title">Live Output</div>
+            </div>
+            <div id="output-container">
+                <iframe id="preview" sandbox="allow-scripts"></iframe>
+            </div>
+        </div>
+    </main>
+    <script src="./js/additiona.editor.js"></script>
+</body>
+</html>

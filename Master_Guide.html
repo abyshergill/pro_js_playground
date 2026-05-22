@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro JS Playground - Multi-File</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js"></script>
+    <style>
+        :root[data-theme="light"] {
+            --bg: #ffffff;
+            --sidebar-bg: #f3f4f6;
+            --text: #1f2937;
+            --border: #d1d5db;
+            --accent: #3b82f6;
+            --tab-active: #ffffff;
+            --tab-inactive: #e5e7eb;
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #111827;
+            --sidebar-bg: #1f2937;
+            --text: #f9fafb;
+            --border: #374151;
+            --accent: #60a5fa;
+            --tab-active: #111827;
+            --tab-inactive: #1f2937;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Navbar */
+        nav {
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            background-color: var(--sidebar-bg);
+            border-bottom: 1px solid var(--border);
+            transition: background-color 0.3s, border-color 0.3s;
+            flex-shrink: 0;
+        }
+
+        .logo { font-weight: bold; font-size: 1.2rem; display: flex; align-items: center; gap: 8px; }
+        .controls { display: flex; gap: 8px; align-items: center; }
+
+        select.secondary, button.secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            outline: none;
+            font-size: 0.9rem;
+        }
+
+        select.secondary option { background: var(--bg); color: var(--text); }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        button:hover { opacity: 0.9; }
+
+        /* Main Workspace */
+        main {
+            flex: 1;
+            display: flex;
+            height: calc(100vh - 60px);
+            overflow: hidden;
+        }
+
+        /* Panes & Resizer */
+        #left-pane {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+            min-width: 200px;
+        }
+
+        #resizer {
+            width: 6px;
+            background-color: var(--sidebar-bg);
+            border-left: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            cursor: col-resize;
+            z-index: 10;
+            transition: background-color 0.2s;
+        }
+        #resizer:hover, #resizer:active { background-color: var(--accent); }
+
+        #right-pane {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 200px;
+        }
+
+        .pane-header {
+            padding: 0;
+            background: var(--sidebar-bg);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+        }
+
+        /* Tabs System */
+        .tabs-container {
+            display: flex;
+            flex: 1;
+            overflow-x: auto;
+            scrollbar-width: none; 
+        }
+        .tabs-container::-webkit-scrollbar { display: none; }
+
+        .tab {
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            background: var(--tab-inactive);
+            border-right: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text);
+            opacity: 0.7;
+            user-select: none;
+        }
+        .tab.active {
+            background: var(--bg);
+            opacity: 1;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .tab-name {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .tab-close {
+            cursor: pointer;
+            opacity: 0.5;
+            transition: opacity 0.2s, color 0.2s;
+            display: flex;
+            align-items: center;
+        }
+        .tab-close:hover {
+            opacity: 1;
+            color: #ef4444; /* Red color on hover */
+        }
+
+        .add-tab-btn {
+            background: transparent;
+            color: var(--text);
+            border: none;
+            padding: 10px 15px;
+            cursor: pointer;
+            opacity: 0.7;
+            border-radius: 0;
+        }
+        .add-tab-btn:hover { opacity: 1; background: var(--border); }
+
+        .right-header-title {
+            padding: 10px 16px;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+        }
+
+        /* Editor & Output Containers */
+        #editor-container {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+        }
+
+        #output-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg);
+        }
+
+        iframe {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: transparent;
+        }
+        
+        #loading {
+            padding: 20px;
+            font-family: monospace;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div class="logo"><i data-lucide="code-2"></i> Pro JS Playground</div>
+        <div class="controls">
+            <span style="font-size: 0.8rem; opacity: 0.7; margin-right: 10px;">(Double-click tab to rename)</span>
+            <select id="fontFamilySelector" class="secondary" onchange="changeFontFamily()">
+                <option value="Consolas, monospace" selected>Consolas</option>
+                <option value="'Courier New', Courier, monospace">Courier New</option>
+                <option value="'Fira Code', monospace">Fira Code</option>
+            </select>
+
+            <select id="fontSizeSelector" class="secondary" onchange="changeFontSize()">
+                <option value="12">12px</option>
+                <option value="14" selected>14px</option>
+                <option value="16">16px</option>
+                <option value="18">18px</option>
+            </select>
+
+            <button class="secondary" onclick="toggleTheme()" id="themeBtn">
+                <i data-lucide="sun"></i>
+            </button>
+            <button onclick="runCode()">
+                <i data-lucide="play"></i> Run All
+            </button>
+        </div>
+    </nav>
+
+    <main>
+        <div id="left-pane">
+            <div class="pane-header">
+                <div class="tabs-container" id="tabs-container"></div>
+                <button class="add-tab-btn" onclick="addNewTab()"><i data-lucide="plus" size="18"></i></button>
+            </div>
+            <div id="loading">Loading Editor Engine...</div>
+            <div id="editor-container"></div>
+        </div>
+
+        <div id="resizer"></div>
+
+        <div id="right-pane">
+            <div class="pane-header">
+                <div class="right-header-title">Live Output</div>
+            </div>
+            <div id="output-container">
+                <iframe id="preview" sandbox="allow-scripts"></iframe>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        let editorInstance; 
+        const preview = document.getElementById('preview');
+        
+        // --- Tab & File Management ---
+        let fileCounter = 2;
+        let activeTabId = 'file1';
+        let fileOrder = ['file1', 'file2']; // Keeps track of left-to-right execution order
+        const files = {}; 
+
+        const codeFile1 = `// utils.js (This file runs first)
+// Anything defined here can be used in tabs to the right!
+
+function calculateTax(price) {
+    return price * 0.05;
+}
+
+const storeName = "My Tech Shop";`;
+
+        const codeFile2 = `// main.js (This file runs second)
+
+// I can call the function and variable from utils.js directly!
+const itemPrice = 100;
+const totalTax = calculateTax(itemPrice);
+
+console.log("Welcome to " + storeName);
+console.log("Your tax is: $" + totalTax);`;
+
+        // --- Layout Resizing Logic ---
+        const resizer = document.getElementById('resizer');
+        const leftPane = document.getElementById('left-pane');
+        let isResizing = false;
+
+        resizer.addEventListener('mousedown', () => {
+            isResizing = true;
+            document.body.style.cursor = 'col-resize';
+            preview.style.pointerEvents = 'none'; 
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isResizing) return;
+            let newWidth = (e.clientX / window.innerWidth) * 100;
+            if (newWidth < 10) newWidth = 10;
+            if (newWidth > 90) newWidth = 90;
+            leftPane.style.width = newWidth + '%';
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (isResizing) {
+                isResizing = false;
+                document.body.style.cursor = 'default';
+                preview.style.pointerEvents = 'auto'; 
+            }
+        });
+
+        // 1. Load Monaco Editor
+        require.config({ paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' }});
+        require(['vs/editor/editor.main'], function() {
+            document.getElementById('loading').style.display = 'none';
+
+            // Create models
+            files['file1'] = { name: 'utils.js', model: monaco.editor.createModel(codeFile1, 'javascript') };
+            files['file2'] = { name: 'main.js', model: monaco.editor.createModel(codeFile2, 'javascript') };
+
+            editorInstance = monaco.editor.create(document.getElementById('editor-container'), {
+                model: files[activeTabId].model,
+                language: 'javascript',
+                theme: 'vs-dark', 
+                automaticLayout: true, 
+                fontSize: 14,
+                fontFamily: 'Consolas, monospace',
+                minimap: { enabled: false }
+            });
+
+            const resizeObserver = new ResizeObserver(() => editorInstance.layout());
+            resizeObserver.observe(document.getElementById('editor-container'));
+
+            renderTabs();
+            runCode();
+            
+            editorInstance.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, function() {
+                runCode();
+            });
+        });
+
+        // 2. Tab Functions
+        function renderTabs() {
+            const container = document.getElementById('tabs-container');
+            container.innerHTML = '';
+            
+            fileOrder.forEach(id => {
+                const tab = document.createElement('div');
+                tab.className = `tab ${id === activeTabId ? 'active' : ''}`;
+                
+                // Tab Name Area (Click to switch, Double-click to rename)
+                const nameArea = document.createElement('div');
+                nameArea.className = 'tab-name';
+                nameArea.innerHTML = `<i data-lucide="file-code-2" size="14"></i> <span>${files[id].name}</span>`;
+                nameArea.onclick = () => switchTab(id);
+                nameArea.ondblclick = () => renameTab(id);
+                tab.appendChild(nameArea);
+
+                // Tab Close Area (Hide if it's the only tab left)
+                if (fileOrder.length > 1) {
+                    const closeBtn = document.createElement('div');
+                    closeBtn.className = 'tab-close';
+                    closeBtn.innerHTML = `<i data-lucide="x" size="14"></i>`;
+                    closeBtn.onclick = (e) => {
+                        e.stopPropagation(); // Prevents triggering the tab switch
+                        closeTab(id);
+                    };
+                    tab.appendChild(closeBtn);
+                }
+
+                container.appendChild(tab);
+            });
+            lucide.createIcons();
+        }
+
+        function switchTab(id) {
+            activeTabId = id;
+            editorInstance.setModel(files[id].model);
+            renderTabs();
+        }
+
+        function addNewTab() {
+            fileCounter++;
+            const newId = `file${fileCounter}`;
+            files[newId] = {
+                name: `script${fileCounter}.js`,
+                model: monaco.editor.createModel('// New File\n\n', 'javascript')
+            };
+            fileOrder.push(newId);
+            switchTab(newId);
+        }
+
+        function renameTab(id) {
+            const currentName = files[id].name;
+            const newName = prompt("Rename file:", currentName);
+            if (newName && newName.trim() !== "") {
+                files[id].name = newName.trim();
+                renderTabs();
+            }
+        }
+
+        function closeTab(id) {
+            if (fileOrder.length <= 1) return; // Prevent deleting the last tab
+
+            // Clean up memory
+            files[id].model.dispose();
+            delete files[id];
+
+            // Remove from execution order
+            fileOrder = fileOrder.filter(f => f !== id);
+
+            // If we closed the active tab, switch to the first available one
+            if (activeTabId === id) {
+                switchTab(fileOrder[0]);
+            } else {
+                renderTabs();
+            }
+        }
+
+        // 3. Font Controls
+        function changeFontSize() {
+            if (!editorInstance) return;
+            const newSize = parseInt(document.getElementById('fontSizeSelector').value);
+            editorInstance.updateOptions({ fontSize: newSize });
+        }
+
+        function changeFontFamily() {
+            if (!editorInstance) return;
+            const newFont = document.getElementById('fontFamilySelector').value;
+            editorInstance.updateOptions({ fontFamily: newFont });
+        }
+
+        // 4. Run Code Function (Executes left-to-right)
+        function runCode() {
+            if (!editorInstance) return; 
+            
+            let combinedCode = '';
+            // It reads fileOrder, ensuring left-to-right execution
+            fileOrder.forEach(id => {
+                combinedCode += `\n/* --- ${files[id].name} --- */\n`;
+                combinedCode += files[id].model.getValue() + '\n';
+            });
+
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const bgColor = currentTheme === 'dark' ? '#111827' : '#ffffff';
+            const textColor = currentTheme === 'dark' ? '#f9fafb' : '#1f2937';
+            const logBorder = currentTheme === 'dark' ? '#374151' : '#eee';
+
+            const html = `
+                <!DOCTYPE html>
+                <html>
+                    <head>
+                        <style>
+                            body { 
+                                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+                                padding: 20px; 
+                                margin: 0;
+                                background-color: ${bgColor};
+                                color: ${textColor};
+                                transition: background-color 0.3s, color 0.3s;
+                            }
+                            .console-log {
+                                border-top: 1px solid ${logBorder};
+                                padding: 8px 5px;
+                                font-family: Consolas, monospace;
+                                font-size: 13px;
+                                white-space: pre-wrap;
+                            }
+                            .console-error {
+                                color: #ef4444; 
+                                padding: 10px; 
+                                background: ${currentTheme === 'dark' ? '#450a0a' : '#fff1f1'}; 
+                                border: 1px solid #ef4444; 
+                                font-family: monospace;
+                                margin-top: 10px;
+                                border-radius: 4px;
+                                white-space: pre-wrap;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <script>
+                            window.addEventListener('message', (event) => {
+                                if (event.data.theme === 'dark') {
+                                    document.body.style.backgroundColor = '#111827';
+                                    document.body.style.color = '#f9fafb';
+                                } else if (event.data.theme === 'light') {
+                                    document.body.style.backgroundColor = '#ffffff';
+                                    document.body.style.color = '#1f2937';
+                                }
+                            });
+
+                            const originalLog = console.log;
+                            console.log = function(...args) {
+                                originalLog(...args);
+                                const logDiv = document.createElement('div');
+                                logDiv.className = 'console-log';
+                                logDiv.textContent = '> ' + args.join(' ');
+                                document.body.appendChild(logDiv);
+                            };
+                            try {
+                                ${combinedCode}
+                            } catch (err) {
+                                document.body.innerHTML += '<div class="console-error">' + err + '</div>';
+                            }
+                        <\/script>
+                    </body>
+                </html>
+            `;
+
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            
+            if (preview.src) URL.revokeObjectURL(preview.src);
+            preview.src = url;
+        }
+
+        // 5. Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const themeBtn = document.getElementById('themeBtn');
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            themeBtn.innerHTML = newTheme === 'dark' ? '<i data-lucide="sun"></i>' : '<i data-lucide="moon"></i>';
+            lucide.createIcons();
+
+            if (editorInstance) {
+                monaco.editor.setTheme(newTheme === 'dark' ? 'vs-dark' : 'vs-light');
+            }
+
+            if (preview.contentWindow) {
+                preview.contentWindow.postMessage({ theme: newTheme }, '*');
+            }
+        }
+    </script>
+</body>
+</html>
